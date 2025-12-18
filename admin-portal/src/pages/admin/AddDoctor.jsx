@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import axios from "axios";
 
 const AddDoctor = () => {
-  const [docImg, setDocImg] = useState(false);
+  const [docImg, setDocImg] = useState(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,6 +16,8 @@ const AddDoctor = () => {
   const [address1, setAddress1] = useState("");
   const [address2, setAddress2] = useState("");
   const [about, setAbout] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
 
   const { backendUrl, aToken } = useContext(AdminContext);
 
@@ -23,50 +25,53 @@ const AddDoctor = () => {
     e.preventDefault();
 
     try {
-      if (!docImg) {
-        return toast.error("Please upload a doctor image.");
-      }
       const formData = new FormData();
-      formData.append("image", docImg);
       formData.append("name", name);
       formData.append("email", email);
       formData.append("password", password);
-      formData.append("experience", experience);
-      formData.append("fees", Number(fees));
-      formData.append("about", about);
+      formData.append("dob", dob || null);
+      formData.append("gender", gender || null);
       formData.append("speciality", speciality);
-      formData.append("degree", degree);
-      formData.append(
-        "address",
-        JSON.stringify({ line1: address1, line2: address2 })
-      );
+      formData.append("experience_years", experience ? Number(experience) : null);
+      formData.append("about", about || null);
+      formData.append("consultation_fee", Number(fees));
+      formData.append("degree", degree || null);
+      formData.append("address", JSON.stringify({ line1: address1, line2: address2 }));
+      if (docImg) formData.append("image", docImg);
 
       const { data } = await axios.post(
-        backendUrl + "/api/admin/add-doctor",
+        `${backendUrl}/api/admin/doctors`,
         formData,
-        { headers: { aToken } }
+        {
+          headers: {
+            Authorization: `Bearer ${aToken}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
       );
-      if (data.success) {
-        toast.success(data.message);
-        setDocImg(false);
-        setName("");
-        setEmail("");
-        setPassword("");
-        setExperience("");
-        setFees("");
-        setSpeciality("");
-        setDegree("");
-        setAddress1("");
-        setAddress2("");
-        setAbout("");
-      }
+
+      toast.success("Doctor added successfully!");
+
+      // Reset form
+      setDocImg(null);
+      setName("");
+      setEmail("");
+      setPassword("");
+      setExperience("");
+      setFees("");
+      setSpeciality("");
+      setDegree("");
+      setAddress1("");
+      setAddress2("");
+      setAbout("");
+      setDob("");
+      setGender("");
     } catch (err) {
-      if (err.response?.data?.message?.includes("E11000 duplicate key error")) {
+      if (err.response?.data?.detail?.includes("Email already exists")) {
         toast.error(`A doctor with this email: "${email}" already exists!`);
       } else {
         toast.error(
-          err.response?.data?.message ||
-            "Something went wrong, please try again."
+          err.response?.data?.detail || "Something went wrong, please try again."
         );
       }
     }
@@ -76,12 +81,13 @@ const AddDoctor = () => {
     <form onSubmit={onSubmitHandler} className="m-5 w-full">
       <p className="mb-3 text-lg font-medium">Add Doctor</p>
       <div className="bg-white px-8 py-8 border rounded w-full max-w-4xl max-h-[80vh] overflow-y-scroll">
+        {/* Doctor Image Upload */}
         <div className="flex items-center gap-4 mb-8 text-gray-500">
           <label htmlFor="doc-img">
             <img
-              className="w-16 bg-gray-100 rounded-full cursor-pointer"
-              src={docImg ? URL.createObjectURL(docImg) : assets.upload_area}
-              alt=""
+              className="w-16 h-16 bg-gray-100 rounded-full cursor-pointer"
+              src={docImg ? URL.createObjectURL(docImg) : "http://localhost:5173/default-doctor.png"}
+              alt="Doctor"
             />
           </label>
           <input
@@ -93,132 +99,145 @@ const AddDoctor = () => {
           <p>Upload Doctor picture</p>
         </div>
 
+        {/* Form Fields */}
         <div className="flex flex-col lg:flex-row items-start gap-10 text-gray-600">
           <div className="w-full lg:flex-1 flex flex-col gap-4">
             <div className="flex-1 flex flex-col gap-1">
               <p>Doctor name</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setName(e.target.value)}
                 value={name}
+                onChange={(e) => setName(e.target.value)}
                 type="text"
                 placeholder="Name"
                 required
+                autoComplete="name"
               />
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Doctor email</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setEmail(e.target.value)}
                 value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 type="email"
                 placeholder="Email"
                 required
+                autoComplete="username"
               />
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Doctor password</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setPassword(e.target.value)}
                 value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 type="password"
                 placeholder="Password"
                 required
+                autoComplete="current-password"
               />
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Experience</p>
               <select
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setExperience(e.target.value)}
                 value={experience}
-                required
+                onChange={(e) => setExperience(e.target.value)}
               >
                 <option value="">Select years</option>
-                <option value="1 year">1 year</option>
-                <option value="2 years">2 years</option>
-                <option value="3 years">3 years</option>
-                <option value="4 years">4 years</option>
-                <option value="5 years">5 years</option>
-                <option value="6 years">6 years</option>
-                <option value="7 years">7 years</option>
-                <option value="8 years">8 years</option>
-                <option value="9 years">9 years</option>
-                <option value="10 years">10 years</option>
+                {[...Array(20)].map((_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1} year{i + 1 > 1 ? "s" : ""}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Doctor Fee</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setFees(e.target.value)}
                 value={fees}
+                onChange={(e) => setFees(e.target.value)}
                 type="number"
                 placeholder="Fee"
                 required
               />
             </div>
+            <div className="flex-1 flex flex-col gap-1">
+              <p>Date of Birth</p>
+              <input
+                className="border rounded px-3 py-2 border-gray-300"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                type="date"
+              />
+            </div>
+            <div className="flex-1 flex flex-col gap-1">
+              <p>Gender</p>
+              <select
+                className="border rounded px-3 py-2 border-gray-300"
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+              >
+                <option value="">Select gender</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
           </div>
+
           <div className="w-full lg:flex-1 flex flex-col gap-4">
             <div className="flex-1 flex flex-col gap-1">
               <p>Speciality</p>
-              <select
+              <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setSpeciality(e.target.value)}
                 value={speciality}
+                onChange={(e) => setSpeciality(e.target.value)}
+                type="text"
+                placeholder="Speciality"
                 required
-              >
-                <option value="">Select speciality</option>
-                <option value="General physician">General physician</option>
-                <option value="Gynecologist">Gynecologist</option>
-                <option value="Dermatologist">Dermatologist</option>
-                <option value="Pediatricians">Pediatricians</option>
-                <option value="Neurologist">Neurologist</option>
-                <option value="Gastroenterologist">Gastroenterologist</option>
-              </select>
+              />
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Education</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setDegree(e.target.value)}
                 value={degree}
+                onChange={(e) => setDegree(e.target.value)}
                 type="text"
                 placeholder="Education"
-                required
               />
             </div>
             <div className="flex-1 flex flex-col gap-1">
               <p>Address</p>
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setAddress1(e.target.value)}
                 value={address1}
+                onChange={(e) => setAddress1(e.target.value)}
                 type="text"
                 placeholder="Address line 1"
-                required
               />
               <input
                 className="border rounded px-3 py-2 border-gray-300"
-                onChange={(e) => setAddress2(e.target.value)}
                 value={address2}
+                onChange={(e) => setAddress2(e.target.value)}
                 type="text"
                 placeholder="Address line 2"
               />
             </div>
           </div>
         </div>
+
         <div>
           <p className="mt-4 mb-2 text-gray-600">About doctor</p>
           <textarea
             className="w-full border rounded px-4 pt-2 border-gray-300"
-            onChange={(e) => setAbout(e.target.value)}
             value={about}
+            onChange={(e) => setAbout(e.target.value)}
             placeholder="Write about doctor"
             rows={5}
-            required
           />
         </div>
 
